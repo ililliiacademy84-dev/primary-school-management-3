@@ -15,11 +15,13 @@ import { StatusBadge } from '../kit';
 import { ConfirmDelete } from '../ConfirmDelete';
 import { deleteInquiry, listInquiries, saveInquiry, type StudentInput } from '../../lib/students.functions';
 import { structureQuery } from '../../lib/queries';
-import { dateLabel } from '../../lib/util';
+import { dateLabel, fromIso, toIso } from '../../lib/util';
+import { DatePicker } from '@project/components/ui/date-picker';
 import { emptyStudent } from '../StudentForm';
 
 type Inq = Awaited<ReturnType<typeof listInquiries>>[number];
 const STATUSES = ['New', 'Follow Up', 'Converted', 'Closed'] as const;
+const SOURCES = ['Walk-in', 'Phone', 'Website', 'Referral', 'Social media', 'Other'] as const;
 
 export function InquiriesTab({ onConvert }: { onConvert: (s: StudentInput, inquiryId: string) => void }) {
   const { data = [] } = useQuery({ queryKey: ['inquiries'], queryFn: () => listInquiries() });
@@ -37,9 +39,10 @@ export function InquiriesTab({ onConvert }: { onConvert: (s: StudentInput, inqui
     { accessorKey: 'childName', header: 'Child' },
     { accessorKey: 'guardianName', header: 'Guardian' },
     { accessorKey: 'phone', header: 'Phone' },
+    { accessorKey: 'source', header: 'Source' },
     { id: 'class', header: 'Class wanted', accessorFn: r => className(r.classId) },
     { accessorKey: 'status', header: 'Status', cell: c => <StatusBadge status={c.row.original.status} /> },
-    { accessorKey: 'createdAt', header: 'Received', cell: c => dateLabel(c.row.original.createdAt) },
+    { accessorKey: 'createdAt', header: 'Received', cell: c => dateLabel(c.row.original.inquiryDate || c.row.original.createdAt) },
     { id: 'a', header: '', enableSorting: false, cell: ({ row: { original: r } }) => (
       <DropdownMenu>
         <DropdownMenuTrigger asChild><Button size="icon" variant="ghost" className="h-8 w-8"><MoreVertical className="h-4 w-4" /></Button></DropdownMenuTrigger>
@@ -66,7 +69,7 @@ export function InquiriesTab({ onConvert }: { onConvert: (s: StudentInput, inqui
 }
 
 function InquiryDialog({ initial, onClose }: { initial: Partial<Inq>; onClose: () => void }) {
-  const [v, setV] = useState({ childName: initial.childName ?? '', guardianName: initial.guardianName ?? '', phone: initial.phone ?? '', classId: initial.classId ?? null, notes: initial.notes ?? '', status: initial.status ?? 'New' });
+  const [v, setV] = useState({ childName: initial.childName ?? '', guardianName: initial.guardianName ?? '', phone: initial.phone ?? '', classId: initial.classId ?? null, notes: initial.notes ?? '', status: initial.status ?? 'New', email: initial.email ?? '', source: initial.source ?? 'Walk-in', inquiryDate: initial.inquiryDate ?? '' });
   const { data: st } = useQuery(structureQuery);
   const qc = useQueryClient();
   const save = useMutation({
@@ -74,7 +77,8 @@ function InquiryDialog({ initial, onClose }: { initial: Partial<Inq>; onClose: (
     onSuccess: async () => { await qc.invalidateQueries({ queryKey: ['inquiries'] }); toast.success('Inquiry saved'); onClose(); },
     onError: e => toast.error(e.message),
   });
-  const valid = v.childName.length >= 2 && v.guardianName.length >= 2 && v.phone.length >= 7;
+  const emailOk = !v.email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email);
+  const valid = v.childName.length >= 2 && v.guardianName.length >= 2 && v.phone.length >= 7 && emailOk;
   return (
     <Dialog open onOpenChange={o => !o && onClose()}>
       <DialogContent>
@@ -83,6 +87,14 @@ function InquiryDialog({ initial, onClose }: { initial: Partial<Inq>; onClose: (
           <div className="space-y-1.5"><Label>Child name</Label><Input value={v.childName} onChange={e => setV({ ...v, childName: e.target.value })} /></div>
           <div className="space-y-1.5"><Label>Guardian name</Label><Input value={v.guardianName} onChange={e => setV({ ...v, guardianName: e.target.value })} /></div>
           <div className="space-y-1.5"><Label>Phone</Label><Input value={v.phone} onChange={e => setV({ ...v, phone: e.target.value })} /></div>
+          <div className="space-y-1.5"><Label>Email</Label><Input type="email" value={v.email} onChange={e => setV({ ...v, email: e.target.value })} /></div>
+          <div className="space-y-1.5"><Label>Source</Label>
+            <Select value={v.source} onValueChange={x => setV({ ...v, source: x as typeof v.source })}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>{SOURCES.map(x => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5"><Label>Inquiry date</Label><DatePicker value={fromIso(v.inquiryDate)} onChange={d => setV({ ...v, inquiryDate: d ? toIso(d) : '' })} /></div>
           <div className="space-y-1.5"><Label>Class wanted</Label>
             <Select value={v.classId ?? undefined} onValueChange={x => setV({ ...v, classId: x })}>
               <SelectTrigger><SelectValue placeholder="Choose…" /></SelectTrigger>

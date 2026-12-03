@@ -57,7 +57,7 @@ function Copy({ copy, items, family }: { copy: string; items: InvoiceView[]; fam
         <thead className="bg-gray-100"><tr><th className="p-1">Description</th><th className="p-1 text-right">Amount</th></tr></thead>
         <tbody>
           {items.map(i => (
-            <tr key={i.id} className="border-t"><td className="p-1">{family ? `${i.studentName} – ` : ''}{monthLabel(i.month)} {i.types && <span className="text-gray-500">({i.types})</span>}{i.discount > 0 && <div className="text-gray-500">Discount −{i.discount}</div>}{i.paid > 0 && <div className="text-gray-500">Paid −{i.paid}</div>}</td><td className="p-1 text-right">{i.balance.toLocaleString()}</td></tr>
+            <tr key={i.id} className="border-t"><td className="p-1">{family ? `${i.studentName} – ` : ''}{monthLabel(i.month)} {i.types && <span className="text-gray-500">({i.types})</span>}{i.discount > 0 && <div className="text-gray-500">Discount −{i.discount}</div>}{i.lateFee > 0 && <div className="text-gray-500">Late fee +{i.lateFee}</div>}{i.paid > 0 && <div className="text-gray-500">Paid −{i.paid}</div>}</td><td className="p-1 text-right">{i.balance.toLocaleString()}</td></tr>
           ))}
           <tr className="border-t font-bold"><td className="p-1">Total payable</td><td className="p-1 text-right">{money(total)}</td></tr>
         </tbody>

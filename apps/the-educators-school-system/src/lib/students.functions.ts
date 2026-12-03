@@ -3,6 +3,8 @@ import { signedInFn, ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
 import { requireRole, REGISTRY, ALL, notify, audit } from './access.server';
 import { one, todayIso } from './util';
+import { getStaffFor } from './access.server';
+import { logHistory, sectionNames } from './history.server';
 
 const studentInput = z.object({
   fullName: z.string().min(2),
@@ -81,9 +83,16 @@ export const getStudentProfile = signedInFn({ method: 'GET', description: "One s
     await requireRole(context.user, ALL);
     const s = await zite.students.findOne({ id: data.id });
     if (!s) return null;
+    const me = await getStaffFor(context.user);
+    const canSeeHealth = me?.role === 'Super Admin' || me?.role === 'Health Officer';
+    const [history, recentAtt, health] = await Promise.all([
+      zite.studentHistory.findAll({ filters: { student: data.id }, sort: [{ field: 'effectiveDate', direction: 'desc' }], limit: 200 }),
+      zite.studentAttendance.findAll({ filters: { student: data.id }, sort: [{ field: 'date', direction: 'desc' }], limit: 60 }),
+      canSeeHealth ? zite.healthRecords.findAll({ filters: { student: data.id }, sort: [{ field: 'recordDate', direction: 'desc' }], limit: 100 }) : Promise.resolve({ records: [] }),
+    ]);
     const [inv, att, marks] = await Promise.all([
       zite.sql({
-        query: `SELECT i.id, i."invoiceNumber", i."feeMonth", i."amount", i."discount", i."status",
+        query: `SELECT i.id, i."invoiceNumber", i."feeMonth", i."amount", i."discount", i."lateFee", i."status",
           COALESCE((SELECT SUM(p."amount") FROM "FeeInvoicesPayments" l JOIN "Payments" p ON p.id=l."paymentsId" WHERE l."feeInvoicesId"=i.id),0) AS paid
           FROM "FeeInvoices" i JOIN "FeeInvoicesStudents" ls ON ls."feeInvoicesId"=i.id WHERE ls."studentsId"=$1 AND i."status" <> 'Deleted' ORDER BY i."feeMonth" DESC`,
         params: [data.id],
@@ -103,9 +112,13 @@ export const getStudentProfile = signedInFn({ method: 'GET', description: "One s
     ]);
     return {
       student: view(s),
+      canSeeHealth,
+      history: history.records.map(h => ({ id: h.id, event: h.eventType ?? '', date: h.effectiveDate ?? '', from: h.fromSection ?? '', to: h.toSection ?? '', year: h.academicYear ?? '', notes: h.notes ?? '', by: h.recordedBy ?? '' })),
+      recentAttendance: recentAtt.records.map(a => ({ id: a.id, date: a.date ?? '', status: a.status ?? '' })),
+      health: health.records.map(h => ({ id: h.id, title: h.title ?? '', type: h.recordType ?? '', date: h.recordDate ?? '', severity: h.severity ?? '', status: h.healthStatus ?? '' })),
       invoices: inv.rows.map(r => ({
         id: String(r.id), number: Number(r.invoiceNumber ?? 0), month: String(r.feeMonth ?? ''),
-        net: Number(r.amount ?? 0) - Number(r.discount ?? 0), paid: Number(r.paid ?? 0), status: String(r.status ?? ''),
+        net: Number(r.amount ?? 0) - Number(r.discount ?? 0) + Number(r.lateFee ?? 0), paid: Number(r.paid ?? 0), status: String(r.status ?? ''),
       })),
       attendance: Object.fromEntries(att.rows.map(r => [String(r.status), Number(r.c)])) as Record<string, number>,
       marks: marks.rows.map(r => ({
@@ -123,6 +136,7 @@ export const admitStudent = signedInFn({ method: 'POST', description: 'Admits a 
     await Promise.all([
       notify({ title: 'New student registered', message: `${data.fullName} was admitted (No. ${s.admissionNumber ?? ''}).`, category: 'Registration', roles: ['Super Admin', 'School Director', 'Registrar'], link: `/students/${s.id}` }),
       audit(context.user, 'create', 'Student', s.id, data.fullName),
+      sectionNames([one(s.section)]).then(m => logHistory(context.user.email, [{ studentId: s.id, name: data.fullName, event: 'Admission', to: m.get(one(s.section) ?? '') ?? '' }])),
     ]);
     return { id: s.id, admissionNumber: s.admissionNumber ?? 0 };
   });
@@ -143,7 +157,14 @@ export const updateStudent = signedInFn({ method: 'POST', description: "Edits a 
   .validator(studentInput.extend({ id: z.string() }))
   .handler(async ({ data, context }) => {
     await requireRole(context.user, REGISTRY);
+    const before = await zite.students.findOne({ id: data.id });
     await zite.students.update({ id: data.id, record: toRecord(data) });
+    const after = await zite.students.findOne({ id: data.id });
+    const was = one(before?.section), now = one(after?.section);
+    if (was !== now) {
+      const m = await sectionNames([was, now]);
+      await logHistory(context.user.email, [{ studentId: data.id, name: data.fullName, event: 'Section Change', from: m.get(was ?? '') ?? '', to: m.get(now ?? '') ?? '' }]);
+    }
     await audit(context.user, 'update', 'Student', data.id, data.fullName);
   });
 
@@ -164,12 +185,27 @@ export const setStudentStatus = signedInFn({ method: 'POST', description: 'Marks
       record: { status: data.status, transferDate: data.status === 'Active' ? null : todayIso() } as never,
     });
     await audit(context.user, `status: ${data.status}`, 'Student', data.id);
+    const st = await zite.students.findOne({ id: data.id });
+    const ev = ({ Active: 'Reactivated', Transferred: 'Transfer Out', Graduated: 'Graduated', Archived: 'Archived' } as const)[data.status];
+    await logHistory(context.user.email, [{ studentId: data.id, name: st?.fullName ?? '', event: ev }]);
   });
 
 export const promoteStudents = signedInFn({ method: 'POST', description: 'Moves selected students to another section, or graduates them' })
-  .validator(z.object({ ids: z.array(z.string()).min(1), toSectionId: z.string().nullable() }))
+  .validator(z.object({ ids: z.array(z.string()).min(1), toSectionId: z.string().nullable(), mode: z.enum(['promote', 'repeat']).default('promote') }))
   .handler(async ({ data, context }) => {
     await requireRole(context.user, REGISTRY);
+    const { records: moving } = await zite.students.findAll({ filters: { id: { in: data.ids } }, limit: 2000 });
+    const names = await sectionNames([...moving.map(m => one(m.section)), data.toSectionId]);
+    const label = (id?: string | null) => names.get(id ?? '') ?? '';
+    if (data.mode === 'repeat') {
+      // Repeat the year: the student stays in their section; only the history records it.
+      await logHistory(context.user.email, moving.map(m => ({ studentId: m.id, name: m.fullName ?? '', event: 'Repeat' as const, from: label(one(m.section)), to: label(one(m.section)) })));
+      await audit(context.user, 'repeat year', 'Student', data.ids.join(','));
+      return { count: data.ids.length };
+    }
+    await logHistory(context.user.email, moving.map(m => ({
+      studentId: m.id, name: m.fullName ?? '', event: data.toSectionId ? 'Promotion' as const : 'Graduated' as const, from: label(one(m.section)), to: data.toSectionId ? label(data.toSectionId) : '',
+    })));
     if (!data.toSectionId) {
       await Promise.all(data.ids.map(id => zite.students.update({ id, record: { status: 'Graduated' } })));
     } else {
@@ -185,6 +221,9 @@ const inquiryInput = z.object({
   childName: z.string().min(2),
   guardianName: z.string().min(2),
   phone: z.string().min(7),
+  email: z.union([z.literal(''), z.string().email()]).default(''),
+  source: z.enum(['Walk-in', 'Phone', 'Website', 'Referral', 'Social media', 'Other']).default('Walk-in'),
+  inquiryDate: z.string().default(''),
   classId: z.string().nullable(),
   notes: z.string().default(''),
   status: z.enum(['New', 'Follow Up', 'Converted', 'Closed']).default('New'),
@@ -196,6 +235,7 @@ export const listInquiries = signedInFn({ method: 'GET', description: 'Admission
   return records.map(r => ({
     id: r.id, childName: r.childName ?? '', guardianName: r.guardianName ?? '', phone: r.phone ?? '',
     classId: one(r.classWanted) ?? null, notes: r.notes ?? '', status: (r.status ?? 'New') as z.infer<typeof inquiryInput>['status'], createdAt: r.createdAt ?? null,
+    email: r.email ?? '', source: (r.source ?? 'Walk-in') as z.infer<typeof inquiryInput>['source'], inquiryDate: r.inquiryDate ?? '',
   }));
 });
 
@@ -203,7 +243,7 @@ export const saveInquiry = signedInFn({ method: 'POST', description: 'Creates or
   .validator(inquiryInput.extend({ id: z.string().optional() }))
   .handler(async ({ data, context }) => {
     await requireRole(context.user, REGISTRY);
-    const record = { childName: data.childName, guardianName: data.guardianName, phone: data.phone, classWanted: data.classId, notes: data.notes, status: data.status };
+    const record = { childName: data.childName, guardianName: data.guardianName, phone: data.phone, classWanted: data.classId, notes: data.notes, status: data.status, email: data.email || undefined, source: data.source, inquiryDate: data.inquiryDate || todayIso() };
     if (data.id) await zite.admissionInquiries.update({ id: data.id, record });
     else await zite.admissionInquiries.create({ record });
   });

@@ -113,6 +113,7 @@
 //   "AttendanceSessionsStaff" — columns: "attendanceSessionsId", "staffId" (joins "Attendance Sessions" and "Staff")
 //   "IssuedCertificatesStudents" — columns: "issuedCertificatesId", "studentsId" (joins "Issued Certificates" and "Students")
 //   "CertificateTemplatesIssuedCertificates" — columns: "certificateTemplatesId", "issuedCertificatesId" (joins "Certificate Templates" and "Issued Certificates")
+//   "StudentHistoryStudents" — columns: "studentHistoryId", "studentsId" (joins "Student History" and "Students")
 import { createTableClient, createSqlClient, createAuthClient } from 'zitejs/runtime';
 
 /** An attachment as returned when reading a record. */
@@ -379,6 +380,8 @@ export type StudentsRecordType = {
   quizAttempts?: string | string[];
   /** Links to issuedCertificates ("Issued Certificates"). "Issued Certificates" */
   issuedCertificates?: string | string[];
+  /** Links to studentHistory ("Student History"). "Student History" */
+  studentHistory?: string | string[];
 };
 
 /** What you may write when creating or updating a record in the "Students" table. */
@@ -414,6 +417,7 @@ export type StudentsRecordInput = {
   submissions: string | string[] | null;
   quizAttempts: string | string[] | null;
   issuedCertificates: string | string[] | null;
+  studentHistory: string | string[] | null;
 };
 
 /** A record in the "Admission Inquiries" table, as it is read back. */
@@ -429,6 +433,10 @@ export type AdmissionInquiriesRecordType = {
   createdAt?: string;
   /** Links to classes ("Classes"). "Class Wanted" */
   classWanted?: string | string[];
+  email?: string;
+  source?: "Walk-in" | "Phone" | "Website" | "Referral" | "Social media" | "Other" | string;
+  /** "Inquiry Date". Date-only field (YYYY-MM-DD string), null when unset, display as "local" format */
+  inquiryDate?: string;
 };
 
 /** What you may write when creating or updating a record in the "Admission Inquiries" table. */
@@ -439,6 +447,9 @@ export type AdmissionInquiriesRecordInput = {
   notes: string | null;
   status: "New" | "Follow Up" | "Converted" | "Closed" | string | null;
   classWanted: string | string[] | null;
+  email: string | null;
+  source: "Walk-in" | "Phone" | "Website" | "Referral" | "Social media" | "Other" | string | null;
+  inquiryDate: string | Date | null;
 };
 
 /** A record in the "Student Attendance" table, as it is read back. */
@@ -530,6 +541,8 @@ export type FeeInvoicesRecordType = {
   feeTypes?: string | string[];
   /** Links to payments ("Payments"). "Payments" */
   payments?: string | string[];
+  /** "Late Fee". Value is a raw number; display as currency with symbol "$", 2 decimal places, format: local (e.g. 1,000,000.50) */
+  lateFee?: number;
 };
 
 /** What you may write when creating or updating a record in the "Fee Invoices" table. */
@@ -542,6 +555,7 @@ export type FeeInvoicesRecordInput = {
   student: string | string[] | null;
   feeTypes: string | string[] | null;
   payments: string | string[] | null;
+  lateFee: string | number | null;
 };
 
 /** A record in the "Payments" table, as it is read back. */
@@ -976,6 +990,9 @@ export type LeaveRequestsRecordType = {
   staffMember?: string | string[];
   /** Links to students ("Students"). "Student" */
   student?: string | string[];
+  leaveType?: "Sick" | "Casual" | "Family" | "Other" | string;
+  reviewNote?: string;
+  requestedBy?: string | string[];
 };
 
 /** What you may write when creating or updating a record in the "Leave Requests" table. */
@@ -988,6 +1005,9 @@ export type LeaveRequestsRecordInput = {
   notes: string | null;
   staffMember: string | string[] | null;
   student: string | string[] | null;
+  leaveType: "Sick" | "Casual" | "Family" | "Other" | string | null;
+  reviewNote: string | null;
+  requestedBy: string | string[] | null;
 };
 
 /** A record in the "Feedback Messages" table, as it is read back. */
@@ -1139,6 +1159,9 @@ export type StudyMaterialsRecordType = {
   description?: string;
   /** Links to classes ("Classes"). "Class" */
   class?: string | string[];
+  materialType?: "Notes" | "Lecture video" | "Worksheet" | "Online class" | "Other" | string;
+  /** "Scheduled For". Date+time field (ISO 8601 timestamp), null when unset, date: "local" format, time: 12h */
+  scheduledFor?: string;
 };
 
 /** What you may write when creating or updating a record in the "Study Materials" table. */
@@ -1149,6 +1172,8 @@ export type StudyMaterialsRecordInput = {
   file: ZiteAttachmentInput[] | ZiteAttachmentInput | null;
   description: string | null;
   class: string | string[] | null;
+  materialType: "Notes" | "Lecture video" | "Worksheet" | "Online class" | "Other" | string | null;
+  scheduledFor: string | Date | null;
 };
 
 /** A record in the "Online Classes" table, as it is read back. */
@@ -1581,6 +1606,36 @@ export type BiometricEnrollmentsRecordInput = {
   enrolledAt: string | Date | null;
 };
 
+/** A record in the "Student History" table, as it is read back. */
+export type StudentHistoryRecordType = {
+  id: string;
+  /** Primary field. "Label" */
+  label?: string;
+  eventType?: "Admission" | "Promotion" | "Repeat" | "Transfer Out" | "Graduated" | "Archived" | "Reactivated" | "Section Change" | string;
+  /** "Effective Date". Date-only field (YYYY-MM-DD string), null when unset, display as "local" format */
+  effectiveDate?: string;
+  fromSection?: string;
+  toSection?: string;
+  academicYear?: string;
+  notes?: string;
+  recordedBy?: string;
+  /** Links to students ("Students"). "Student" */
+  student?: string | string[];
+};
+
+/** What you may write when creating or updating a record in the "Student History" table. */
+export type StudentHistoryRecordInput = {
+  label: string | null;
+  eventType: "Admission" | "Promotion" | "Repeat" | "Transfer Out" | "Graduated" | "Archived" | "Reactivated" | "Section Change" | string | null;
+  effectiveDate: string | Date | null;
+  fromSection: string | null;
+  toSection: string | null;
+  academicYear: string | null;
+  notes: string | null;
+  recordedBy: string | null;
+  student: string | string[] | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -1641,6 +1696,7 @@ export const zite = {
   websiteContent: createTableClient<WebsiteContentRecordType, WebsiteContentRecordInput>('WebsiteContent'), // "Website Content"
   automationTasks: createTableClient<AutomationTasksRecordType, AutomationTasksRecordInput>('AutomationTasks'), // "Automation Tasks"
   biometricEnrollments: createTableClient<BiometricEnrollmentsRecordType, BiometricEnrollmentsRecordInput>('BiometricEnrollments'), // "Biometric Enrollments"
+  studentHistory: createTableClient<StudentHistoryRecordType, StudentHistoryRecordInput>('StudentHistory'), // "Student History"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };

@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import { signedInFn, ZiteError } from 'zitejs/start';
 import { zite } from 'zitejs/db';
-import { requireRole, OFFICE } from './access.server';
+import { requireRole, OFFICE, audit } from './access.server';
 import { one, todayIso } from './util';
 
-const INVOICE_SQL = `SELECT i.id, i."invoiceNumber", i."feeMonth", i."dueDate", i."amount", i."discount", i."status",
+const INVOICE_SQL = `SELECT i.id, i."invoiceNumber", i."feeMonth", i."dueDate", i."amount", i."discount", i."lateFee", i."status",
   s.id AS sid, s."fullName", s."admissionNumber", s."familyCode", s."guardianName", ss."sectionsId" AS secid,
   COALESCE((SELECT SUM(p."amount") FROM "FeeInvoicesPayments" l JOIN "Payments" p ON p.id=l."paymentsId" WHERE l."feeInvoicesId"=i.id),0) AS paid,
   (SELECT string_agg(ft."feeName", ', ') FROM "FeeInvoicesFeeTypes" lf JOIN "FeeTypes" ft ON ft.id=lf."feeTypesId" WHERE lf."feeInvoicesId"=i.id) AS types
@@ -12,11 +12,11 @@ const INVOICE_SQL = `SELECT i.id, i."invoiceNumber", i."feeMonth", i."dueDate", 
   LEFT JOIN "SectionsStudents" ss ON ss."studentsId"=s.id`;
 
 const mapInvoice = (r: Record<string, unknown>) => {
-  const net = Number(r.amount ?? 0) - Number(r.discount ?? 0);
+  const net = Number(r.amount ?? 0) - Number(r.discount ?? 0) + Number(r.lateFee ?? 0);
   const paid = Number(r.paid ?? 0);
   return {
     id: String(r.id), number: Number(r.invoiceNumber ?? 0), month: String(r.feeMonth ?? ''), dueDate: r.dueDate ? String(r.dueDate) : null,
-    amount: Number(r.amount ?? 0), discount: Number(r.discount ?? 0), net, paid, balance: Math.max(net - paid, 0),
+    amount: Number(r.amount ?? 0), discount: Number(r.discount ?? 0), lateFee: Number(r.lateFee ?? 0), net, paid, balance: Math.max(net - paid, 0),
     status: String(r.status ?? 'Unpaid'), studentId: String(r.sid), studentName: String(r.fullName ?? ''),
     admissionNumber: Number(r.admissionNumber ?? 0), familyCode: String(r.familyCode ?? ''), guardianName: String(r.guardianName ?? ''),
     sectionId: r.secid ? String(r.secid) : '', types: String(r.types ?? ''),
@@ -98,6 +98,23 @@ export const recordPayment = signedInFn({ method: 'POST', description: 'Records 
     await zite.payments.create({ record: { invoice: data.invoiceId, amount: data.amount, method: data.method, reference: data.reference, paymentDate: data.date ?? todayIso() } });
     const status = inv.paid + data.amount >= inv.net - 0.001 ? 'Paid' : 'Partial';
     await zite.feeInvoices.update({ id: data.invoiceId, record: { status } });
+    return { status };
+  });
+
+// From Project 2: change an invoice's discount or add a late fee; status follows the new balance.
+export const updateInvoice = signedInFn({ method: 'POST', description: 'Changes the discount or late fee of a fee invoice' })
+  .validator(z.object({ id: z.string(), discount: z.number().min(0), lateFee: z.number().min(0) }))
+  .handler(async ({ data, context }) => {
+    await requireRole(context.user, OFFICE);
+    const { rows } = await zite.sql({ query: `${INVOICE_SQL} WHERE i.id = $1`, params: [data.id] });
+    if (!rows[0]) throw new ZiteError('NOT_FOUND', 'Invoice not found');
+    const inv = mapInvoice(rows[0]);
+    if (inv.status === 'Deleted') throw new ZiteError('CONFLICT', 'Restore the invoice before changing it');
+    if (data.discount > inv.amount) throw new ZiteError('BAD_REQUEST', 'Discount cannot be more than the invoice amount');
+    const net = inv.amount - data.discount + data.lateFee;
+    const status = inv.paid >= net - 0.001 ? 'Paid' : inv.paid > 0 ? 'Partial' : 'Unpaid';
+    await zite.feeInvoices.update({ id: data.id, record: { discount: data.discount, lateFee: data.lateFee, status } });
+    await audit(context.user, 'adjust invoice', 'Fee invoice', data.id, `discount ${data.discount}, late fee ${data.lateFee}`);
     return { status };
   });
 

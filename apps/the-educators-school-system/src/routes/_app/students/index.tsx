@@ -87,17 +87,17 @@ function PromoteDialog({ open, ids, onClose }: { open: boolean; ids: string[]; o
   const [to, setTo] = useState<string>('');
   const qc = useQueryClient();
   const m = useMutation({
-    mutationFn: () => promoteStudents({ data: { ids, toSectionId: to === 'graduate' ? null : to } }),
-    onSuccess: async r => { toast.success(`${r.count} students moved`); await qc.invalidateQueries({ queryKey: ['students'] }); qc.invalidateQueries({ queryKey: ['structure'] }); onClose(true); },
+    mutationFn: () => promoteStudents({ data: to === 'repeat' ? { ids, toSectionId: null, mode: 'repeat' } : { ids, toSectionId: to === 'graduate' ? null : to, mode: 'promote' } }),
+    onSuccess: async r => { toast.success(to === 'repeat' ? `${r.count} students repeat the year` : `${r.count} students moved`); await qc.invalidateQueries({ queryKey: ['students'] }); qc.invalidateQueries({ queryKey: ['structure'] }); onClose(true); },
     onError: e => toast.error(e.message),
   });
   return (
     <Dialog open={open} onOpenChange={o => !o && onClose(false)}>
       <DialogContent>
-        <DialogHeader><DialogTitle>Promote {ids.length} students</DialogTitle><DialogDescription>Move them to a new class and section, or mark them graduated.</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>Promote {ids.length} students</DialogTitle><DialogDescription>Move them to a new class and section, have them repeat the year, or mark them graduated. Every move is kept in each student's enrollment history.</DialogDescription></DialogHeader>
         <Select value={to || undefined} onValueChange={setTo}>
           <SelectTrigger><SelectValue placeholder="Choose destination…" /></SelectTrigger>
-          <SelectContent>{st.sections.map(s => <SelectItem key={s.id} value={s.id}>{s.label}</SelectItem>)}<SelectItem value="graduate">Graduate (leave school)</SelectItem></SelectContent>
+          <SelectContent>{st.sections.map(s => <SelectItem key={s.id} value={s.id}>{s.label}</SelectItem>)}<SelectItem value="repeat">Repeat the year (stay in current section)</SelectItem><SelectItem value="graduate">Graduate (leave school)</SelectItem></SelectContent>
         </Select>
         <DialogFooter><Button variant="outline" onClick={() => onClose(false)}>Cancel</Button><Button disabled={!to || m.isPending} onClick={() => m.mutate()}>Promote</Button></DialogFooter>
       </DialogContent>

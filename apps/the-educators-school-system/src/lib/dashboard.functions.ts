@@ -15,7 +15,7 @@ export const getAdminDashboard = signedInFn({ method: 'GET', description: 'Money
     const [dues, income, expense, chart, latest, staffAtt, people, classRows] = await Promise.all([
       zite.sql({
         query: `WITH paid AS (SELECT l."feeInvoicesId" AS iid, SUM(p."amount") AS amt FROM "FeeInvoicesPayments" l JOIN "Payments" p ON p.id = l."paymentsId" GROUP BY 1)
-          SELECT COUNT(*) AS cnt, COALESCE(SUM(COALESCE(i."amount",0) - COALESCE(i."discount",0) - COALESCE(paid.amt,0)),0) AS due
+          SELECT COUNT(*) AS cnt, COALESCE(SUM(COALESCE(i."amount",0) - COALESCE(i."discount",0) + COALESCE(i."lateFee",0) - COALESCE(paid.amt,0)),0) AS due
           FROM "FeeInvoices" i LEFT JOIN paid ON paid.iid = i.id WHERE i."status" IN ('Unpaid','Partial')`,
       }),
       zite.sql({
@@ -56,7 +56,7 @@ export const getAdminDashboard = signedInFn({ method: 'GET', description: 'Money
       zite.sql({
         query: `WITH st AS (SELECT s.id, cs."classesId" AS cid FROM "Students" s JOIN "SectionsStudents" ss ON ss."studentsId"=s.id JOIN "ClassesSections" cs ON cs."sectionsId"=ss."sectionsId" WHERE s."status"='Active'),
           att AS (SELECT st.cid, a."status", COUNT(*) AS c FROM "StudentAttendance" a JOIN "StudentAttendanceStudents" l ON l."studentAttendanceId"=a.id JOIN st ON st.id=l."studentsId" WHERE a."date"::date=$1::date GROUP BY 1,2),
-          inv AS (SELECT st.cid, i.id, COALESCE(i."amount",0)-COALESCE(i."discount",0) AS net FROM "FeeInvoices" i JOIN "FeeInvoicesStudents" l ON l."feeInvoicesId"=i.id JOIN st ON st.id=l."studentsId" WHERE i."feeMonth" >= $2::date AND i."status" <> 'Deleted'),
+          inv AS (SELECT st.cid, i.id, COALESCE(i."amount",0)-COALESCE(i."discount",0)+COALESCE(i."lateFee",0) AS net FROM "FeeInvoices" i JOIN "FeeInvoicesStudents" l ON l."feeInvoicesId"=i.id JOIN st ON st.id=l."studentsId" WHERE i."feeMonth" >= $2::date AND i."status" <> 'Deleted'),
           pay AS (SELECT inv.cid, SUM(p."amount") AS amt FROM inv JOIN "FeeInvoicesPayments" l ON l."feeInvoicesId"=inv.id JOIN "Payments" p ON p.id=l."paymentsId" GROUP BY 1)
           SELECT c.id, c."className" AS name,
             COALESCE((SELECT c2 FROM (SELECT SUM(c) AS c2 FROM att WHERE att.cid=c.id AND att."status" IN ('Present','Late')) x),0) AS present,

@@ -112,14 +112,25 @@ export const listEmisLogs = signedInFn({ method: 'GET', description: 'EMIS synch
   return rows.map(r => ({ id: String(r.id), title: String(r.title ?? ''), kind: String(r.kind ?? ''), status: String(r.status ?? ''), recordCount: Number(r.recordCount ?? 0), errors: String(r.errors ?? ''), createdAt: r.createdAt ? String(r.createdAt) : null, runBy: String(r.runBy ?? '') }));
 });
 
+export const listAuditEntities = signedInFn({ method: 'GET', description: 'The kinds of records that appear in the audit log, for filtering' }).handler(async ({ context }) => {
+  await requireRole(context.user, ADMIN);
+  const { rows } = await zite.sql({ query: `SELECT DISTINCT "entity" FROM "AuditLogs" WHERE "entity" IS NOT NULL AND "entity" <> '' ORDER BY 1` });
+  return rows.map(r => String(r.entity));
+});
+
 export const listAuditLogs = signedInFn({ method: 'GET', description: 'Audit trail of sensitive actions' })
-  .validator(z.object({ q: z.string().default('') }))
+  .validator(z.object({ q: z.string().default(''), entity: z.string().default(''), from: z.string().default(''), to: z.string().default('') }))
   .handler(async ({ data, context }) => {
     await requireRole(context.user, ADMIN);
+    // Module (entity) and date-range filters come from Project 2's audit log.
     const { rows } = await zite.sql({
       query: `SELECT id, "action", "entity", "entityId", "details", "actorEmail", "createdAt" FROM "AuditLogs"
-        WHERE $1::text = '' OR "entity" ILIKE $2 OR "actorEmail" ILIKE $2 OR "action" ILIKE $2 OR "details" ILIKE $2 ORDER BY "createdAt" DESC LIMIT 500`,
-      params: [data.q, `%${data.q}%`],
+        WHERE ($1::text = '' OR "entity" ILIKE $2 OR "actorEmail" ILIKE $2 OR "action" ILIKE $2 OR "details" ILIKE $2)
+          AND ($3::text = '' OR "entity" = $3)
+          AND ($4::text = '' OR "createdAt" >= ($4::date AT TIME ZONE 'Africa/Nairobi'))
+          AND ($5::text = '' OR "createdAt" < (($5::date + 1) AT TIME ZONE 'Africa/Nairobi'))
+        ORDER BY "createdAt" DESC LIMIT 500`,
+      params: [data.q, `%${data.q}%`, data.entity, data.from, data.to],
     });
     return rows.map(r => ({ id: String(r.id), action: String(r.action ?? ''), entity: String(r.entity ?? ''), entityId: String(r.entityId ?? ''), details: String(r.details ?? ''), actor: String(r.actorEmail ?? ''), createdAt: r.createdAt ? String(r.createdAt) : null }));
   });

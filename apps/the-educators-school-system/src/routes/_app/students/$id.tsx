@@ -84,7 +84,21 @@ function Profile() {
         <div className="rounded-lg bg-tile-blue p-4 text-white"><div className="text-2xl font-bold">{data.marks.length}</div><div className="text-sm">Marks recorded</div></div>
       </div>
       <Tabs defaultValue={isOffice ? 'fees' : 'results'}>
-        <TabsList>{isOffice && <TabsTrigger value="fees">Fee history</TabsTrigger>}<TabsTrigger value="results">Results</TabsTrigger></TabsList>
+        <TabsList className="h-auto flex-wrap">{isOffice && <TabsTrigger value="fees">Fee history</TabsTrigger>}<TabsTrigger value="results">Results</TabsTrigger>
+          <TabsTrigger value="attendance">Attendance</TabsTrigger><TabsTrigger value="history">Enrollment history</TabsTrigger>
+          {data.canSeeHealth && <TabsTrigger value="health">Health</TabsTrigger>}</TabsList>
+        <TabsContent value="attendance">
+          <SimpleRows head={['Date', 'Status']} empty="No attendance recorded yet."
+            rows={data.recentAttendance.map(a => [dateLabel(a.date), <StatusBadge key="s" status={a.status} />])} />
+        </TabsContent>
+        <TabsContent value="history">
+          <SimpleRows head={['Date', 'Event', 'From', 'To', 'Academic year', 'Recorded by']} empty="No enrollment events yet. Admissions, promotions, repeats, transfers and section changes are recorded here."
+            rows={data.history.map(h => [dateLabel(h.date), h.event, h.from || '—', h.to || '—', h.year || '—', h.by || '—'])} />
+        </TabsContent>
+        {data.canSeeHealth && <TabsContent value="health">
+          <SimpleRows head={['Date', 'Record', 'Type', 'Severity', 'Status']} empty="No health records."
+            rows={data.health.map(h => [dateLabel(h.date), h.title, h.type || '—', h.severity || '—', h.status ? <StatusBadge key="s" status={h.status} /> : '—'])} />
+        </TabsContent>}
         {isOffice && <TabsContent value="fees">
           <SimpleRows head={['Invoice', 'Month', 'Amount', 'Paid', 'Balance', 'Status']} empty="No invoices yet."
             rows={data.invoices.map(i => [`INV-${String(i.number).padStart(4, '0')}`, monthLabel(i.month), money(i.net), money(i.paid), money(Math.max(i.net - i.paid, 0)), <StatusBadge key="s" status={i.status} />])} />

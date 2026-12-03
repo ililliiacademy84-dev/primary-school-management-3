@@ -54,7 +54,7 @@ export const familySummary = signedInFn({ method: 'GET', description: 'Fee balan
   await requireRole(context.user, OFFICE);
   const { rows } = await zite.sql({
     query: `WITH inv AS (
-        SELECT s."familyCode" AS fam, s.id AS sid, i."amount" - COALESCE(i."discount",0) AS net,
+        SELECT s."familyCode" AS fam, s.id AS sid, i."amount" - COALESCE(i."discount",0) + COALESCE(i."lateFee",0) AS net,
           COALESCE((SELECT SUM(p."amount") FROM "FeeInvoicesPayments" l JOIN "Payments" p ON p.id=l."paymentsId" WHERE l."feeInvoicesId"=i.id),0) AS paid
         FROM "FeeInvoices" i JOIN "FeeInvoicesStudents" ls ON ls."feeInvoicesId"=i.id JOIN "Students" s ON s.id=ls."studentsId"
         WHERE i."status" <> 'Deleted' AND COALESCE(s."familyCode",'') <> ''),
@@ -72,7 +72,7 @@ export const familySummary = signedInFn({ method: 'GET', description: 'Fee balan
 
 const balanceOf = async (invoiceId: string) => {
   const { rows } = await zite.sql({
-    query: `SELECT i."amount" - COALESCE(i."discount",0) AS net, COALESCE((SELECT SUM(p."amount") FROM "FeeInvoicesPayments" l JOIN "Payments" p ON p.id=l."paymentsId" WHERE l."feeInvoicesId"=i.id),0) AS paid, i."status" FROM "FeeInvoices" i WHERE i.id=$1`,
+    query: `SELECT i."amount" - COALESCE(i."discount",0) + COALESCE(i."lateFee",0) AS net, COALESCE((SELECT SUM(p."amount") FROM "FeeInvoicesPayments" l JOIN "Payments" p ON p.id=l."paymentsId" WHERE l."feeInvoicesId"=i.id),0) AS paid, i."status" FROM "FeeInvoices" i WHERE i.id=$1`,
     params: [invoiceId],
   });
   return rows[0] ? Math.max(Number(rows[0].net) - Number(rows[0].paid), 0) : 0;
@@ -117,7 +117,7 @@ export const payFromWallet = signedInFn({ method: 'POST', description: "Uses a f
 async function familySummaryRaw(family: string) {
   const [inv, w] = await Promise.all([
     zite.sql({
-      query: `SELECT i.id, i."amount" - COALESCE(i."discount",0) - COALESCE((SELECT SUM(p."amount") FROM "FeeInvoicesPayments" l JOIN "Payments" p ON p.id=l."paymentsId" WHERE l."feeInvoicesId"=i.id),0) AS bal
+      query: `SELECT i.id, i."amount" - COALESCE(i."discount",0) + COALESCE(i."lateFee",0) - COALESCE((SELECT SUM(p."amount") FROM "FeeInvoicesPayments" l JOIN "Payments" p ON p.id=l."paymentsId" WHERE l."feeInvoicesId"=i.id),0) AS bal
         FROM "FeeInvoices" i JOIN "FeeInvoicesStudents" ls ON ls."feeInvoicesId"=i.id JOIN "Students" s ON s.id=ls."studentsId"
         WHERE s."familyCode"=$1 AND i."status" IN ('Unpaid','Partial') ORDER BY i."feeMonth"`, params: [family],
     }),

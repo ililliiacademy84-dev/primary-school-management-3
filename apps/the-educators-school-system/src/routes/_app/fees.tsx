@@ -15,6 +15,7 @@ import { DataTable } from '../../components/DataTable';
 import { PageHeader, StatTile, StatusBadge } from '../../components/kit';
 import { AdjustDialog, GenerateDialog, PaymentDialog } from '../../components/fees/FeeDialogs';
 import { FeeTypesTab } from '../../components/fees/FeeTypesTab';
+import { AdjustInvoiceDialog } from '../../components/fees/AdjustInvoiceDialog';
 import { listDeletedInvoices, listInvoices, setInvoiceDeleted, type InvoiceView } from '../../lib/fees.functions';
 import { structureQuery } from '../../lib/queries';
 import { money, monthLabel, num, todayIso } from '../../lib/util';
@@ -62,6 +63,7 @@ function Invoices() {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('All');
   const [cls, setCls] = useState('all');
   const [paying, setPaying] = useState<InvoiceView | null>(null);
+  const [adjusting, setAdjusting] = useState<InvoiceView | null>(null);
   const qc = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: ['feeInvoices', month], queryFn: () => listInvoices({ data: { month: month || undefined } }) });
   const del = useMutation({
@@ -92,6 +94,7 @@ function Invoices() {
           <DropdownMenuContent align="end">
             <DropdownMenuItem asChild><Link to="/print/voucher" search={{ invoice: i.id }}><Printer className="mr-2 h-4 w-4" />Student voucher</Link></DropdownMenuItem>
             {i.familyCode && <DropdownMenuItem asChild><Link to="/print/voucher" search={{ family: i.familyCode }}><Users className="mr-2 h-4 w-4" />Family voucher</Link></DropdownMenuItem>}
+            <DropdownMenuItem onClick={() => setAdjusting(i)}>Discount & late fee</DropdownMenuItem>
             <DropdownMenuItem className="text-destructive" onClick={() => del.mutate(i.id)}>Delete invoice</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -117,6 +120,7 @@ function Invoices() {
           </>} />
       )}
       {paying && <PaymentDialog invoice={paying} onClose={() => setPaying(null)} />}
+      <AdjustInvoiceDialog invoice={adjusting} onClose={() => setAdjusting(null)} />
     </div>
   );
 }

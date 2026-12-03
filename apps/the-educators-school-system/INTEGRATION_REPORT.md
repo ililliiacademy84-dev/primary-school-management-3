@@ -51,3 +51,53 @@ Type checking, route tree and loaders pass. Feature-by-feature testing in the br
 - Outside messages (SMS/WhatsApp/Telegram/email) stay queued until a provider is connected, which is the same as in P1.
 - P2's student-level guardians and enrollment-history tables were not carried over as separate entities.
 - No data was migrated: the source projects' databases were not reachable from this workspace.
+
+---
+
+# Pass 2: Overlapping and partly built features (before → after)
+
+For this pass I compared every server function in both projects, about 120 each, by what it actually does rather than by its name. Status key: **Complete / Basic / Partial / Missing / Advanced**.
+
+## Integration matrix
+| Feature | P1 before | P2 | Action | What P1 kept | What P1 gained |
+|---|---|---|---|---|---|
+| Student profile | Basic (details, fees, results) | Advanced (+ enrollment history, attendance, health tabs) | **Enhance P1** | Header, edit, admission form print, transfer/archive/delete, fee & results tabs | **Attendance** tab (recent days), **Enrollment history** tab, **Health** tab (Super Admin / Health Officer only) |
+| Promotion / student moves | Partial (move section, graduate) | Complete (promote, repeat, transfer, archive with history) | **Complete P1** | Bulk promote dialog, graduate | **Repeat the year** option; every admission, promotion, repeat, transfer, archive, re-activation and section change is logged in the new *Student History* table |
+| Leave management | Partial (approvers create and approve records) | Complete (self-service, cancel, review note, leave type) | **Complete P1** | Leave register, approver tabs, complaints and public messages | **My leave** tab for every staff member (apply, withdraw pending), **leave type**, **approve/reject with a note**, approvers notified |
+| Fee invoices | Advanced (generate, pay, bulk pay, delete/restore, vouchers, family, transport, custom) | Complete (+ edit discount, late fee) | **Enhance P1** | All of it | **Discount & late fee** per invoice. The late fee is counted in balances everywhere: fees, dashboard, family accounts, bulk pay, parent portal, student profile and the voucher line |
+| Admission inquiries | Basic (child, guardian, phone, class, notes, status) | Complete (+ email, source, inquiry date) | **Enhance P1** | Form, convert-to-admission, status flow | **Email** (validated), **Source**, **Inquiry date**, and a Source column |
+| Audit log | Basic (text search) | Complete (module + date-range filters) | **Enhance P1** | Search | **Module filter** and **from/to date filter** |
+| Study materials | Basic | Complete (+ type, scheduled time) | **Enhance P1** | All fields | **Material type**, **Scheduled for** |
+| Face / fingerprint attendance, staff check-in/out | Missing | Complete | **Add** (pass 1) | – | `/biometrics` |
+| Device register, website content, automation settings | Missing | Complete | **Add** (pass 1) | – | `/devices`, `/website`, `/automations` |
+| Repeated-absence alerts | Complete (14-day window) | Complete (7-day window) | Preserve P1 | P1 alert | – (same capability) |
+| QR attendance sessions | Complete (rotating code, absentees marked at close) | Complete | Preserve P1 | All | – |
+| Health records + follow-ups | Complete (complete follow-up + schedule next) | Complete | Preserve P1 | All | – |
+| Exams, marks, tabulation with positions, grade scale, admit cards, final mark sheets | Advanced | Complete (separate paper timetable) | Preserve P1 | All. Exam papers are already timetable entries of kind Exam/Test | – |
+| Fee increment/decrement | Complete (class fees) | Complete (fee types) | Preserve P1 | All | – |
+| Payroll & loans, POS, transport, campuses, wallet | Advanced | Complete | Preserve P1 | All | – |
+| Tasks/projects, groups, submissions, yearbook, quizzes/online exams | Complete | Complete | Preserve P1 | All | – |
+| Messaging centre, notices, notifications | Complete | Complete | Preserve P1 | All | – |
+| EMIS validation/export/import | Advanced (adds import reconciliation) | Complete | Preserve P1 | All | – |
+| Portals | Advanced (separate student and parent portals) | Complete (one combined portal) | Preserve P1 | Both portals | – |
+| Dashboards, KPIs, reports | Advanced (per role, filters, PDF/Excel) | Complete | Preserve P1 | All | – |
+
+## Database changes in this pass (additive only, nothing removed or renamed)
+- Fee Invoices: **Late Fee**
+- Leave Requests: **Leave Type**, **Review Note**, **Requested By**
+- Admission Inquiries: **Email**, **Source**, **Inquiry Date**
+- Study Materials: **Material Type**, **Scheduled For**
+- New table **Student History** (event, date, from/to section, academic year, notes, recorded by, linked student)
+
+## API compatibility
+Every existing server function keeps its name and accepts the same input as before. The new inputs are optional with defaults: `promoteStudents.mode`, the `listAuditLogs` filters, and the inquiry `email/source/inquiryDate`. New functions: `updateInvoice`, `listMyLeave`, `requestMyLeave`, `cancelMyLeave`, `reviewLeave`, `listAuditEntities`.
+
+## Verification
+- Type check, route tree and loader checks pass.
+- Not yet tested by clicking through in the browser. That still needs doing with real sign-ins for each role.
+
+## Still different (documented, not merged)
+- **Guardians as their own records** (P2) vs guardian fields on the student (P1). P1's parent portal matches by guardian email. A separate guardians table would mean changing the data model.
+- **Homework diary by date range** (P2) vs per day (P1).
+- **Exam status and weighting** (P2 Draft/Published, weight %) are not on P1 exams. P1 builds final results from its own final mark sheet.
+- **Portal account status list** (P2) vs P1's *Users & Access* list of everyone who has signed in.

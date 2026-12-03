@@ -21,7 +21,7 @@ export const listMyChildren = signedInFn({ method: 'GET', description: "The sign
     const a = att.records.filter(r => has(r.student, k.id));
     const counted = a.filter(r => r.status !== 'Leave');
     const invs = inv.records.filter(i => has(i.student, k.id) && i.status !== 'Deleted');
-    const due = invs.reduce((s, i) => s + (i.amount ?? 0) - (i.discount ?? 0), 0);
+    const due = invs.reduce((s, i) => s + (i.amount ?? 0) - (i.discount ?? 0) + (i.lateFee ?? 0), 0);
     const paid = pays.records.filter(p => invs.some(i => has(p.invoice, i.id))).reduce((s, p) => s + (p.amount ?? 0), 0);
     return {
       id: k.id, name: k.fullName ?? '', admissionNumber: k.admissionNumber ?? 0, photo: k.photo?.[0]?.url ?? null,
@@ -40,7 +40,7 @@ export const getChildFees = signedInFn({ method: 'GET', description: "A child's 
     const [inv, pays] = await Promise.all([zite.feeInvoices.findAll({ limit: 2000, sort: [{ field: 'feeMonth', direction: 'desc' }] }), zite.payments.findAll({ limit: 2000 })]);
     return inv.records.filter(i => has(i.student, child.id) && i.status !== 'Deleted').map(i => {
       const p = pays.records.filter(x => has(x.invoice, i.id));
-      const total = (i.amount ?? 0) - (i.discount ?? 0);
+      const total = (i.amount ?? 0) - (i.discount ?? 0) + (i.lateFee ?? 0);
       const paid = p.reduce((s, x) => s + (x.amount ?? 0), 0);
       return { id: i.id, number: i.invoiceNumber ?? 0, month: i.feeMonth ?? null, due: i.dueDate ?? null, total, paid, balance: Math.max(0, total - paid), status: i.status ?? 'Unpaid', payments: p.map(x => ({ id: x.id, date: x.paymentDate ?? null, amount: x.amount ?? 0, method: x.method ?? '' })) };
     });
