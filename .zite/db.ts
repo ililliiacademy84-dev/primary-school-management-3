@@ -1636,6 +1636,29 @@ export type StudentHistoryRecordInput = {
   student: string | string[] | null;
 };
 
+/** A record in the "Account Controls" table, as it is read back. */
+export type AccountControlsRecordType = {
+  id: string;
+  /** Primary field. "Email" */
+  email?: string;
+  status?: "Active" | "Disabled" | "Suspended" | "Locked" | string;
+  /** "Suspended Until". Date-only field (YYYY-MM-DD string), null when unset, display as "local" format */
+  suspendedUntil?: string;
+  reason?: string;
+  changedBy?: string;
+  /** Read-only. "Changed At". Auto-set when record was last modified (ISO 8601) */
+  changedAt?: string;
+};
+
+/** What you may write when creating or updating a record in the "Account Controls" table. */
+export type AccountControlsRecordInput = {
+  email: string | null;
+  status: "Active" | "Disabled" | "Suspended" | "Locked" | string | null;
+  suspendedUntil: string | Date | null;
+  reason: string | null;
+  changedBy: string | null;
+};
+
 export interface ZiteAuthUser {
   id: string;
   name: string;
@@ -1697,6 +1720,7 @@ export const zite = {
   automationTasks: createTableClient<AutomationTasksRecordType, AutomationTasksRecordInput>('AutomationTasks'), // "Automation Tasks"
   biometricEnrollments: createTableClient<BiometricEnrollmentsRecordType, BiometricEnrollmentsRecordInput>('BiometricEnrollments'), // "Biometric Enrollments"
   studentHistory: createTableClient<StudentHistoryRecordType, StudentHistoryRecordInput>('StudentHistory'), // "Student History"
+  accountControls: createTableClient<AccountControlsRecordType, AccountControlsRecordInput>('AccountControls'), // "Account Controls"
   sql: createSqlClient(),
   auth: createAuthClient<ZiteAuthUser>(),
 };

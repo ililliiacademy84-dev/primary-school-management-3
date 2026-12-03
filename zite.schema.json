@@ -6097,6 +6097,99 @@
           }
         }
       ]
+    },
+    {
+      "id": "tmzZusJndP9",
+      "sdkName": "accountControls",
+      "name": "Account Controls",
+      "primaryFieldId": "fiMaWhwn33v",
+      "fields": [
+        {
+          "id": "fiMaWhwn33v",
+          "sdkName": "email",
+          "definition": {
+            "name": "Email",
+            "type": "email",
+            "template": {}
+          }
+        },
+        {
+          "id": "fgEumcmzvXS",
+          "sdkName": "status",
+          "definition": {
+            "name": "Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "eP8K",
+                  "label": "Active",
+                  "color": "purple"
+                },
+                {
+                  "value": "3eNK",
+                  "label": "Disabled",
+                  "color": "orange"
+                },
+                {
+                  "value": "6X3c",
+                  "label": "Suspended",
+                  "color": "blue"
+                },
+                {
+                  "value": "6pPJ",
+                  "label": "Locked",
+                  "color": "gray"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fpb9Ca63Bm1",
+          "sdkName": "suspendedUntil",
+          "definition": {
+            "name": "Suspended Until",
+            "type": "date",
+            "template": {
+              "dateFormat": "local"
+            }
+          }
+        },
+        {
+          "id": "fc4HxHRgVJw",
+          "sdkName": "reason",
+          "definition": {
+            "name": "Reason",
+            "type": "long_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f3RnEnhMKdU",
+          "sdkName": "changedBy",
+          "definition": {
+            "name": "Changed By",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fh3Jfdh5Dfi",
+          "sdkName": "changedAt",
+          "definition": {
+            "name": "Changed At",
+            "type": "updated_at",
+            "template": {
+              "timezone": "",
+              "dateFormat": "local",
+              "timeFormat": "12h",
+              "displayTimeZone": false
+            }
+          }
+        }
+      ]
     }
   ]
 }

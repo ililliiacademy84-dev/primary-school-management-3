@@ -2,11 +2,13 @@ import { z } from 'zod';
 import { signedInFn } from 'zitejs/start';
 import { zite } from 'zitejs/db';
 import { childrenOf } from './portal.server';
-import { getStaffFor, getStudentFor, requireRole, ADMIN, ALL } from './access.server';
+import { accountBlock, getStaffFor, getStudentFor, requireRole, ADMIN, ALL } from './access.server';
 import { one } from './util';
 
 export const getMe = signedInFn({ method: 'GET', description: "The signed-in person's staff profile and role" }).handler(
   async ({ context }) => {
+    const blocked = await accountBlock(context.user.email);
+    if (blocked) return { blocked, parent: null, student: null, staff: null, session: '', schoolName: 'The Educators', ppsName: '' };
     const [staff, settings] = await Promise.all([
       getStaffFor(context.user),
       zite.schoolSettings.findAll({ limit: 50 }),
@@ -15,6 +17,7 @@ export const getMe = signedInFn({ method: 'GET', description: "The signed-in per
     const student = staff ? null : await getStudentFor(context.user);
     const kids = staff || student ? [] : await childrenOf(context.user);
     return {
+      blocked: null as null | { status: string; reason: string; until: string | null },
       parent: kids.length ? { name: context.user.name || kids[0].guardianName || 'Parent' } : null,
       student: student ? { id: student.id, name: student.fullName ?? '', photo: student.photo?.[0]?.url ?? null } : null,
       staff: staff ? { id: staff.id, name: staff.fullName ?? '', role: staff.role ?? 'Teacher', photo: staff.photo?.[0]?.url ?? null } : null,

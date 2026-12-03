@@ -1,6 +1,6 @@
 import { zite } from 'zitejs/db';
 import { ZiteError } from 'zitejs/start';
-import { requireStudent } from './access.server';
+import { assertNotBlocked, requireStudent } from './access.server';
 import { one } from './util';
 
 type U = { id: string; email: string; name?: string | null };
@@ -43,6 +43,7 @@ export const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim(
 
 /** Children whose guardian email is the signed-in parent's. */
 export async function childrenOf(user: U) {
+  await assertNotBlocked(user);
   const email = user.email.toLowerCase();
   const { records } = await zite.students.findAll({ filters: { guardianEmail: email }, limit: 20 });
   return records.filter(s => (s.guardianEmail ?? '').toLowerCase() === email && s.status !== 'Archived');

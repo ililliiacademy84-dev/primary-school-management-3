@@ -3,7 +3,7 @@ import { Link, useRouterState } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useDebounce } from 'use-debounce';
 import { useTranslation } from 'react-i18next';
-import { ScanFace, Fingerprint, Globe, Workflow } from 'lucide-react';
+import { ScanFace, Fingerprint, Globe, Workflow, ShieldEllipsis } from 'lucide-react';
 import {
   Activity, Bell, BookOpen, CalendarCheck, ClipboardList, Database, FileBarChart, GraduationCap, HeartPulse, LayoutDashboard, Languages, LogOut, Megaphone, Menu,
   NotebookPen, School, Search, Settings, ShieldCheck, TrendingDown, UserCircle, UserPlus, Users, UsersRound, Wallet,
@@ -57,6 +57,7 @@ export const NAV: NavItem[] = [
   { to: '/notifications', key: 'nav.notifications', icon: Bell, roles: ALL },
   { to: '/audit', key: 'nav.audit', icon: ShieldCheck, roles: ['Super Admin'] },
   { to: '/profile', key: 'nav.profile', icon: UserCircle, roles: ALL },
+  { to: '/control-center', key: 'nav.controlCenter', label: 'Control Center', icon: ShieldEllipsis, roles: ['Super Admin'] },
   { to: '/users', key: 'nav.users', label: 'Users & Access', icon: ShieldCheck, roles: ['Super Admin'] },
   { to: '/website', key: 'nav.website', label: 'Website Management', icon: Globe, roles: ['Super Admin'] },
   { to: '/automations', key: 'nav.automations', label: 'Automation Settings', icon: Workflow, roles: ['Super Admin'] },

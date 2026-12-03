@@ -19,6 +19,7 @@ export async function getStaffFor(user: U) {
 }
 
 export async function requireRole(user: U, roles: Role[]) {
+  await assertNotBlocked(user);
   const staff = await getStaffFor(user);
   if (!staff) throw new ZiteError('FORBIDDEN', 'Your email is not registered as school staff.');
   if (!roleAllowed(staff.role, roles)) throw new ZiteError('FORBIDDEN', 'You do not have access to this area.');
@@ -63,7 +64,26 @@ export async function getStudentFor(user: U) {
 }
 
 export async function requireStudent(user: U) {
+  await assertNotBlocked(user);
   const s = await getStudentFor(user);
   if (!s) throw new ZiteError('FORBIDDEN', 'Your email is not registered as a student.');
   return s;
+}
+
+/** The Control Center status for an email, or null when the account is usable. Expired suspensions lift themselves. */
+export async function accountBlock(email: string) {
+  const e = email.toLowerCase();
+  const { records } = await zite.accountControls.findAll({ filters: { email: e }, limit: 5 });
+  const row = records.find(r => (r.email ?? '').toLowerCase() === e);
+  if (!row || !row.status || row.status === 'Active') return null;
+  if (row.status === 'Suspended' && row.suspendedUntil && new Date(row.suspendedUntil) < new Date(new Date().toISOString().slice(0, 10))) {
+    await zite.accountControls.update({ id: row.id, record: { status: 'Active', changedBy: 'Suspension expired' } });
+    return null;
+  }
+  return { status: row.status, reason: row.reason ?? '', until: row.suspendedUntil ?? null };
+}
+
+export async function assertNotBlocked(user: U) {
+  const b = await accountBlock(user.email);
+  if (b) throw new ZiteError('FORBIDDEN', `Your account is ${b.status.toLowerCase()}${b.until ? ` until ${b.until}` : ''}. Contact the school office.`);
 }

@@ -19,6 +19,7 @@ import { Route as AppAutomationsRouteImport } from './routes/_app/automations'
 import { Route as AppBiometricsRouteImport } from './routes/_app/biometrics'
 import { Route as AppCardsRouteImport } from './routes/_app/cards'
 import { Route as AppClassesRouteImport } from './routes/_app/classes'
+import { Route as AppControlCenterRouteImport } from './routes/_app/control-center'
 import { Route as AppCourseworkRouteImport } from './routes/_app/coursework'
 import { Route as AppDevicesRouteImport } from './routes/_app/devices'
 import { Route as AppDiaryRouteImport } from './routes/_app/diary'
@@ -118,6 +119,11 @@ const AppCardsRoute = AppCardsRouteImport.update({
 const AppClassesRoute = AppClassesRouteImport.update({
   id: '/classes',
   path: '/classes',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppControlCenterRoute = AppControlCenterRouteImport.update({
+  id: '/control-center',
+  path: '/control-center',
   getParentRoute: () => AppRoute,
 } as any)
 const AppCourseworkRoute = AppCourseworkRouteImport.update({
@@ -386,6 +392,7 @@ export interface FileRoutesByFullPath {
   '/biometrics': typeof AppBiometricsRoute
   '/cards': typeof AppCardsRoute
   '/classes': typeof AppClassesRoute
+  '/control-center': typeof AppControlCenterRoute
   '/coursework': typeof AppCourseworkRoute
   '/devices': typeof AppDevicesRoute
   '/diary': typeof AppDiaryRoute
@@ -447,6 +454,7 @@ export interface FileRoutesByTo {
   '/biometrics': typeof AppBiometricsRoute
   '/cards': typeof AppCardsRoute
   '/classes': typeof AppClassesRoute
+  '/control-center': typeof AppControlCenterRoute
   '/coursework': typeof AppCourseworkRoute
   '/devices': typeof AppDevicesRoute
   '/diary': typeof AppDiaryRoute
@@ -511,6 +519,7 @@ export interface FileRoutesById {
   '/_app/biometrics': typeof AppBiometricsRoute
   '/_app/cards': typeof AppCardsRoute
   '/_app/classes': typeof AppClassesRoute
+  '/_app/control-center': typeof AppControlCenterRoute
   '/_app/coursework': typeof AppCourseworkRoute
   '/_app/devices': typeof AppDevicesRoute
   '/_app/diary': typeof AppDiaryRoute
@@ -576,6 +585,7 @@ export interface FileRouteTypes {
     | '/biometrics'
     | '/cards'
     | '/classes'
+    | '/control-center'
     | '/coursework'
     | '/devices'
     | '/diary'
@@ -637,6 +647,7 @@ export interface FileRouteTypes {
     | '/biometrics'
     | '/cards'
     | '/classes'
+    | '/control-center'
     | '/coursework'
     | '/devices'
     | '/diary'
@@ -700,6 +711,7 @@ export interface FileRouteTypes {
     | '/_app/biometrics'
     | '/_app/cards'
     | '/_app/classes'
+    | '/_app/control-center'
     | '/_app/coursework'
     | '/_app/devices'
     | '/_app/diary'
@@ -828,6 +840,13 @@ declare module '@tanstack/react-router' {
       path: '/classes'
       fullPath: '/classes'
       preLoaderRoute: typeof AppClassesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/control-center': {
+      id: '/_app/control-center'
+      path: '/control-center'
+      fullPath: '/control-center'
+      preLoaderRoute: typeof AppControlCenterRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/coursework': {
@@ -1199,6 +1218,7 @@ interface AppRouteChildren {
   AppBiometricsRoute: typeof AppBiometricsRoute
   AppCardsRoute: typeof AppCardsRoute
   AppClassesRoute: typeof AppClassesRoute
+  AppControlCenterRoute: typeof AppControlCenterRoute
   AppCourseworkRoute: typeof AppCourseworkRoute
   AppDevicesRoute: typeof AppDevicesRoute
   AppDiaryRoute: typeof AppDiaryRoute
@@ -1262,6 +1282,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppBiometricsRoute: AppBiometricsRoute,
   AppCardsRoute: AppCardsRoute,
   AppClassesRoute: AppClassesRoute,
+  AppControlCenterRoute: AppControlCenterRoute,
   AppCourseworkRoute: AppCourseworkRoute,
   AppDevicesRoute: AppDevicesRoute,
   AppDiaryRoute: AppDiaryRoute,
