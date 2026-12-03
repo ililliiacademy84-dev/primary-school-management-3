@@ -249,7 +249,7 @@ export const getCardPeople = signedInFn({ method: 'GET', description: 'Students 
     await requireRole(context.user, [...LEADERS, 'Registrar', 'Accountant']);
     if (data.kind === 'Staff') {
       const { records } = await zite.staff.findAll({ limit: 1000 });
-      return records.filter(s => s.active !== false).map(s => ({ id: s.id, name: s.fullName ?? '', code: s.staffId ?? '', sub: s.role ?? '', phone: s.phone ?? '', photo: s.photo?.[0]?.url ?? null, extra: '' }));
+      return records.filter(s => s.active !== false).map(s => ({ id: s.id, name: s.fullName ?? '', code: s.staffId ?? '', sub: s.role ?? '', phone: s.phone ?? '', photo: s.photo?.[0]?.url ?? null, extra: '', guardian: '', gender: s.gender ?? '', dob: '', enrolled: s.employmentDate ?? '', specialization: s.specialization ?? '' }));
     }
     const { rows } = await zite.sql({
       query: `SELECT s.id, s."fullName", s."admissionNumber", s."guardianPhone", s."dateOfBirth", c."className" || ' — ' || sec."sectionName" AS cls
@@ -260,5 +260,8 @@ export const getCardPeople = signedInFn({ method: 'GET', description: 'Students 
     });
     const photos = await zite.students.findAll({ filters: { id: { in: rows.map(r => String(r.id)) } }, limit: 500 });
     const ph = new Map(photos.records.map(p => [p.id, p.photo?.[0]?.url ?? null]));
-    return rows.map(r => ({ id: String(r.id), name: String(r.fullName ?? ''), code: String(r.admissionNumber ?? ''), sub: String(r.cls ?? ''), phone: String(r.guardianPhone ?? ''), photo: ph.get(String(r.id)) ?? null, extra: r.dateOfBirth ? String(r.dateOfBirth) : '' }));
+    const info = new Map(photos.records.map(p => [p.id, p]));
+    return rows.map(r => ({ id: String(r.id), name: String(r.fullName ?? ''), code: String(r.admissionNumber ?? ''), sub: String(r.cls ?? ''), phone: String(r.guardianPhone ?? ''), photo: ph.get(String(r.id)) ?? null, extra: r.dateOfBirth ? String(r.dateOfBirth) : '',
+      guardian: info.get(String(r.id))?.guardianName ?? '', gender: info.get(String(r.id))?.gender ?? '', dob: r.dateOfBirth ? String(r.dateOfBirth).slice(0, 10) : '',
+      enrolled: info.get(String(r.id))?.admissionDate ?? '', specialization: '' }));
   });

@@ -1497,6 +1497,13 @@ export type IssuedCertificatesRecordType = {
   student?: string | string[];
   /** Links to certificateTemplates ("Certificate Templates"). "Template" */
   template?: string | string[];
+  certificateNumber?: string;
+  verificationCode?: string;
+  certificateKind?: string;
+  designUsed?: string;
+  recipientName?: string;
+  certificateStatus?: "Valid" | "Revoked" | string;
+  issuedBy?: string;
 };
 
 /** What you may write when creating or updating a record in the "Issued Certificates" table. */
@@ -1506,6 +1513,13 @@ export type IssuedCertificatesRecordInput = {
   notes: string | null;
   student: string | string[] | null;
   template: string | string[] | null;
+  certificateNumber: string | null;
+  verificationCode: string | null;
+  certificateKind: string | null;
+  designUsed: string | null;
+  recipientName: string | null;
+  certificateStatus: "Valid" | "Revoked" | string | null;
+  issuedBy: string | null;
 };
 
 /** A record in the "Attendance Devices" table, as it is read back. */

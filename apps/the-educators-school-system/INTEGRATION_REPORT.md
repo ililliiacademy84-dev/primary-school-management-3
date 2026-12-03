@@ -101,3 +101,18 @@ Every existing server function keeps its name and accepts the same input as befo
 - **Homework diary by date range** (P2) vs per day (P1).
 - **Exam status and weighting** (P2 Draft/Published, weight %) are not on P1 exams. P1 builds final results from its own final mark sheet.
 - **Portal account status list** (P2) vs P1's *Users & Access* list of everyone who has signed in.
+
+---
+
+# Pass 3: Related modules with different designs (one module, several styles)
+
+| Module | Project 1 | Project 2 | Unified result |
+|---|---|---|---|
+| ID cards | Classic front & back cards (React), logo + signer | 3 "designer" CR80 front & back styles with QR (Midnight Circuit, Crimson Wave, Emerald Leaf); portrait/landscape barcode student cards; staff cards | **ID Cards & Certificates → ID card printing** has a style switcher with all three: Classic (P1), Designer QR (P2), Portrait/Landscape barcode (P2). Student and staff, single or bulk (tick list), valid-till date, print/PDF |
+| Certificates | 6 template-driven designs (wording from Certificate Templates) | 6 hand-made designer designs; formal leaving/character/date-of-birth certificates with numbering | **Certificates** has a style switcher: Template (P1), Designer (P2), Formal (P2). P2 designs are now **numbered** (e.g. SL-2026-0001) and carry a **QR verification code** |
+| Certificate history & verification | Issued-to-portal list | Numbered via audit log | New **Issuance history** tab (search, revoke/restore) and a public **/verify/CODE** page |
+| Timetable | List-based class / exam / test timetables | Day-column weekly board, print | New **Weekly view**: class-wise or teacher-wise, day-column (P2) or period-grid layout, **teacher and room clash detection**, print/PDF. P1 list tabs kept for editing |
+
+Code: `lib/p2/designs.ts` and `lib/p2/templates.ts` (P2 templates copied unchanged), `components/cards/P2Designs.tsx`, `components/cards/IssuedHistory.tsx`, `lib/documents.functions.ts`, `routes/verify.$code.tsx`, `components/timetable/WeeklyTimetable.tsx`. Schema: Issued Certificates gained number, verification code, kind, design, recipient, status, issued-by.
+
+Not yet consolidated in this pass (both projects' versions still work separately): report-card layouts, exam result approval, period-based attendance, receipt formats (P2's 3-copy voucher and receipt templates are in `lib/p2/templates.ts` but not yet offered on the fees page).

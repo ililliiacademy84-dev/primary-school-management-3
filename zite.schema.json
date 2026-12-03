@@ -5523,6 +5523,83 @@
               "inverseFieldId": "fg3g1xyh6t1"
             }
           }
+        },
+        {
+          "id": "f8eYFsuZGgV",
+          "sdkName": "certificateNumber",
+          "definition": {
+            "name": "Certificate Number",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "f4AnuDc4zWG",
+          "sdkName": "verificationCode",
+          "definition": {
+            "name": "Verification Code",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fj2bnBEnEHf",
+          "sdkName": "certificateKind",
+          "definition": {
+            "name": "Certificate Kind",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fvGSSy4PHnD",
+          "sdkName": "designUsed",
+          "definition": {
+            "name": "Design Used",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fa3DPHfjQhb",
+          "sdkName": "recipientName",
+          "definition": {
+            "name": "Recipient Name",
+            "type": "single_line_text",
+            "template": {}
+          }
+        },
+        {
+          "id": "fxmrfNgRKKa",
+          "sdkName": "certificateStatus",
+          "definition": {
+            "name": "Certificate Status",
+            "type": "single_select",
+            "template": {
+              "options": [
+                {
+                  "value": "ecnD",
+                  "label": "Valid",
+                  "color": "purple"
+                },
+                {
+                  "value": "giN5",
+                  "label": "Revoked",
+                  "color": "orange"
+                }
+              ],
+              "disableColors": false
+            }
+          }
+        },
+        {
+          "id": "fjagGa9CTEZ",
+          "sdkName": "issuedBy",
+          "definition": {
+            "name": "Issued By",
+            "type": "single_line_text",
+            "template": {}
+          }
         }
       ]
     },

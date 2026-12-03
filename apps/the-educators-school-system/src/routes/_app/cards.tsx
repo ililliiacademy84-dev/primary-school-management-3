@@ -14,6 +14,8 @@ import { Empty, PageHeader } from '../../components/kit';
 import { ModuleManager, moduleQuery } from '../../components/ModuleManager';
 import { Certificate, CERT_DESIGNS, type CertDesign } from '../../components/cards/CertificateDesigns';
 import { IdCardPair } from '../../components/cards/IdCardDesign';
+import { P2CertificateDesigner, P2FormalCertificates, P2IdCardDesigner, P2SimpleCards } from '../../components/cards/P2Designs';
+import { IssuedHistory } from '../../components/cards/IssuedHistory';
 import { getCardPeople } from '../../lib/ops.functions';
 import { structureQuery } from '../../lib/queries';
 import { dateLabel, todayIso } from '../../lib/util';
@@ -25,12 +27,12 @@ export const Route = createFileRoute('/_app/cards')({
 });
 
 type Kind = 'Student' | 'Staff';
-type Brand = { logo: string; signer: string; signerTitle: string };
+type Brand = { logo: string; signer: string; signerTitle: string; address: string; phone: string };
 const BRAND_KEY = 'cards-brand';
 
 function useBrand() {
-  const [brand, setBrand] = useState<Brand>({ logo: '', signer: '', signerTitle: 'Head of School' });
-  useEffect(() => { try { const b = localStorage.getItem(BRAND_KEY); if (b) setBrand(JSON.parse(b)); } catch { /* ignore */ } }, []);
+  const [brand, setBrand] = useState<Brand>({ logo: '', signer: '', signerTitle: 'Head of School', address: '', phone: '' });
+  useEffect(() => { try { const b = localStorage.getItem(BRAND_KEY); if (b) setBrand(x => ({ ...x, ...JSON.parse(b) })); } catch { /* ignore */ } }, []);
   const update = (patch: Partial<Brand>) => setBrand(b => { const n = { ...b, ...patch }; localStorage.setItem(BRAND_KEY, JSON.stringify(n)); return n; });
   return [brand, update] as const;
 }
@@ -54,6 +56,8 @@ function BrandBar({ brand, update }: { brand: Brand; update: (p: Partial<Brand>)
       </label>
       <div className="space-y-1.5"><Label>Signed by</Label><Input className="w-48" value={brand.signer} placeholder="e.g. Tamirat Gosa" onChange={e => update({ signer: e.target.value })} /></div>
       <div className="space-y-1.5"><Label>Signer title</Label><Input className="w-48" value={brand.signerTitle} onChange={e => update({ signerTitle: e.target.value })} /></div>
+      <div className="space-y-1.5"><Label>School address</Label><Input className="w-56" value={brand.address} onChange={e => update({ address: e.target.value })} /></div>
+      <div className="space-y-1.5"><Label>School phone</Label><Input className="w-40" value={brand.phone} onChange={e => update({ phone: e.target.value })} /></div>
     </div>
   );
 }
@@ -143,16 +147,49 @@ function Certificates({ brand }: { brand: Brand }) {
   );
 }
 
+const ID_STYLES = [
+  { id: 'classic', label: 'Classic front & back (Project 1)' },
+  { id: 'designer', label: 'Designer QR cards — 3 styles (Project 2)' },
+  { id: 'simple', label: 'Portrait / landscape barcode cards (Project 2)' },
+] as const;
+const CERT_STYLES = [
+  { id: 'classic', label: 'Template certificates — 6 designs (Project 1)' },
+  { id: 'designer', label: 'Designer certificates — 6 designs (Project 2)' },
+  { id: 'formal', label: 'Leaving / character / birth certificates (Project 2)' },
+] as const;
+
+function StylePicker<T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: readonly { id: T; label: string }[] }) {
+  return (
+    <div className="no-print mb-4 flex flex-wrap gap-2">
+      {items.map(i => <Button key={i.id} size="sm" variant={value === i.id ? 'default' : 'outline'} onClick={() => onChange(i.id)}>{i.label}</Button>)}
+    </div>
+  );
+}
+
 function Cards() {
   const [brand, update] = useBrand();
+  const { school, session } = useRole();
+  const [idStyle, setIdStyle] = useState<(typeof ID_STYLES)[number]['id']>('classic');
+  const [certStyle, setCertStyle] = useState<(typeof CERT_STYLES)[number]['id']>('classic');
   return (
     <div className="space-y-4">
       <PageHeader title="ID Cards & Certificates" icon={IdCard} />
       <BrandBar brand={brand} update={update} />
       <Tabs defaultValue="cards">
-        <TabsList className="no-print mb-4"><TabsTrigger value="cards">ID card printing</TabsTrigger><TabsTrigger value="certs">Certificates</TabsTrigger><TabsTrigger value="issued">Issued to students (portal)</TabsTrigger></TabsList>
-        <TabsContent value="cards"><IdCards brand={brand} /></TabsContent>
-        <TabsContent value="certs"><Certificates brand={brand} /></TabsContent>
+        <TabsList className="no-print mb-4 flex h-auto flex-wrap"><TabsTrigger value="cards">ID card printing</TabsTrigger><TabsTrigger value="certs">Certificates</TabsTrigger><TabsTrigger value="history">Issuance history & verification</TabsTrigger><TabsTrigger value="issued">Issued to students (portal)</TabsTrigger></TabsList>
+        <TabsContent value="cards">
+          <StylePicker<typeof idStyle> value={idStyle} onChange={setIdStyle} items={ID_STYLES} />
+          {idStyle === 'classic' && <IdCards brand={brand} />}
+          {idStyle === 'designer' && <P2IdCardDesigner school={school} brand={brand} session={session} />}
+          {idStyle === 'simple' && <P2SimpleCards school={school} brand={brand} session={session} />}
+        </TabsContent>
+        <TabsContent value="certs">
+          <StylePicker<typeof certStyle> value={certStyle} onChange={setCertStyle} items={CERT_STYLES} />
+          {certStyle === 'classic' && <Certificates brand={brand} />}
+          {certStyle === 'designer' && <P2CertificateDesigner school={school} brand={brand} />}
+          {certStyle === 'formal' && <P2FormalCertificates school={school} brand={brand} session={session} />}
+        </TabsContent>
+        <TabsContent value="history"><IssuedHistory /></TabsContent>
         <TabsContent value="issued"><ModuleManager module="issuedCerts" canEdit /></TabsContent>
       </Tabs>
     </div>

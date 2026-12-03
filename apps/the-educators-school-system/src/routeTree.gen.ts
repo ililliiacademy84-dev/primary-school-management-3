@@ -45,6 +45,7 @@ import { Route as AppTimetableRouteImport } from './routes/_app/timetable'
 import { Route as AppTransportRouteImport } from './routes/_app/transport'
 import { Route as AppUsersRouteImport } from './routes/_app/users'
 import { Route as AppWebsiteRouteImport } from './routes/_app/website'
+import { Route as VerifyCodeRouteImport } from './routes/verify.$code'
 import { Route as AppParentIndexRouteImport } from './routes/_app/parent/index'
 import { Route as AppParentAccountRouteImport } from './routes/_app/parent/account'
 import { Route as AppParentAnnouncementsRouteImport } from './routes/_app/parent/announcements'
@@ -251,6 +252,11 @@ const AppWebsiteRoute = AppWebsiteRouteImport.update({
   path: '/website',
   getParentRoute: () => AppRoute,
 } as any)
+const VerifyCodeRoute = VerifyCodeRouteImport.update({
+  id: '/verify/$code',
+  path: '/verify/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppParentIndexRoute = AppParentIndexRouteImport.update({
   id: '/parent/',
   path: '/parent/',
@@ -418,6 +424,7 @@ export interface FileRoutesByFullPath {
   '/transport': typeof AppTransportRoute
   '/users': typeof AppUsersRoute
   '/website': typeof AppWebsiteRoute
+  '/verify/$code': typeof VerifyCodeRoute
   '/parent/account': typeof AppParentAccountRoute
   '/parent/announcements': typeof AppParentAnnouncementsRoute
   '/parent/attendance': typeof AppParentAttendanceRoute
@@ -480,6 +487,7 @@ export interface FileRoutesByTo {
   '/transport': typeof AppTransportRoute
   '/users': typeof AppUsersRoute
   '/website': typeof AppWebsiteRoute
+  '/verify/$code': typeof VerifyCodeRoute
   '/': typeof AppIndexRoute
   '/parent/account': typeof AppParentAccountRoute
   '/parent/announcements': typeof AppParentAnnouncementsRoute
@@ -545,6 +553,7 @@ export interface FileRoutesById {
   '/_app/transport': typeof AppTransportRoute
   '/_app/users': typeof AppUsersRoute
   '/_app/website': typeof AppWebsiteRoute
+  '/verify/$code': typeof VerifyCodeRoute
   '/_app/': typeof AppIndexRoute
   '/_app/parent/account': typeof AppParentAccountRoute
   '/_app/parent/announcements': typeof AppParentAnnouncementsRoute
@@ -611,6 +620,7 @@ export interface FileRouteTypes {
     | '/transport'
     | '/users'
     | '/website'
+    | '/verify/$code'
     | '/parent/account'
     | '/parent/announcements'
     | '/parent/attendance'
@@ -673,6 +683,7 @@ export interface FileRouteTypes {
     | '/transport'
     | '/users'
     | '/website'
+    | '/verify/$code'
     | '/'
     | '/parent/account'
     | '/parent/announcements'
@@ -737,6 +748,7 @@ export interface FileRouteTypes {
     | '/_app/transport'
     | '/_app/users'
     | '/_app/website'
+    | '/verify/$code'
     | '/_app/'
     | '/_app/parent/account'
     | '/_app/parent/announcements'
@@ -768,6 +780,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
+  VerifyCodeRoute: typeof VerifyCodeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1023,6 +1036,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/website'
       preLoaderRoute: typeof AppWebsiteRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/verify/$code': {
+      id: '/verify/$code'
+      path: '/verify/$code'
+      fullPath: '/verify/$code'
+      preLoaderRoute: typeof VerifyCodeRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_app/parent/': {
       id: '/_app/parent/'
@@ -1341,6 +1361,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
+  VerifyCodeRoute: VerifyCodeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
