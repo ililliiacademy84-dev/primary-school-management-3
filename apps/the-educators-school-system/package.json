@@ -1,0 +1,22 @@
+{
+  "name": "@project/the-educators-school-system",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "typecheck": "zitejs check"
+  },
+  "dependencies": {
+    "@types/qrcode": "^1.5.6",
+    "@vladmandic/face-api": "^1.7.15",
+    "exceljs": "^4.4.0",
+    "i18next": "^27.2.10",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
+    "qrcode": "^1.5.4",
+    "qrcode.react": "^4.2.0",
+    "react-i18next": "^18.0.3"
+  }
+}
